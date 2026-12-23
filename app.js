@@ -9,7 +9,8 @@ $("#messages").innerHTML=state.messages.map(m=>'<article class="message '+esc(m.
 $("#tasks").innerHTML=state.tasks.length?state.tasks.map(t=>'<article class="task-card"><h3>'+esc(t.title)+'</h3><p>'+esc(t.description)+'</p><div class="meta">Destino: '+esc(t.target)+' · '+esc(t.status)+' · '+esc(t.created_at)+'</div></article>').join(""):'<div class="empty-state"><div class="empty-icon">▤</div><h2>Nenhuma tarefa ainda</h2><p>Crie uma tarefa para organizar uma atividade.</p></div>';
 $("#documents").innerHTML=state.documents.length?state.documents.map(d=>'<article class="document-card"><h3>'+esc(d.title)+'</h3><div class="meta">'+esc(d.kind)+' · '+esc(d.created_at)+'</div><pre>'+esc(d.content)+'</pre></article>').join(""):'<div class="empty-state"><div class="empty-icon">▧</div><h2>Nenhum documento</h2><p>Seus textos e códigos salvos aparecerão aqui.</p></div>';
 const activity=state.messages.slice(-5).reverse().map(m=>({label:(m.name||m.role)+": "+m.content.slice(0,65),time:m.created_at}));$("#activity").innerHTML=activity.length?activity.map(a=>'<div class="activity-item">'+esc(a.label)+'<small>'+esc(a.time)+'</small></div>').join(""):'<div class="meta">As atividades aparecerão aqui.</div>'}
-async function refresh(){try{const d=await api("/api/state");Object.assign(state,d);render()}catch(e){status(e.message)}}
+let refreshInFlight=false,lastStateSnapshot="";
+async function refresh(silent=false){if(refreshInFlight)return;refreshInFlight=true;try{const d=await api("/api/state");const snapshot=JSON.stringify(d);if(snapshot!==lastStateSnapshot){Object.assign(state,d);render();lastStateSnapshot=snapshot}}catch(e){if(!silent)status(e.message)}finally{refreshInFlight=false}}
 function view(v){document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$("#"+v+"-view").classList.add("active");document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.view===v));$("#page-title").textContent=({chat:"Conversa",editor:"Editor",tasks:"Tarefas",documents:"Documentos"})[v];if(v==="editor")setTimeout(()=>codeEditor?.layout(),80)}
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>view(b.dataset.view)));
 $("#refresh").onclick=refresh;$("#new-task-shortcut").onclick=()=>{view("tasks");$("#task-form-wrap").classList.remove("hidden")};$("#create-task").onclick=()=>$("#task-form-wrap").classList.toggle("hidden");$("#cancel-task").onclick=()=>$("#task-form-wrap").classList.add("hidden");$("#create-document").onclick=()=>$("#document-form-wrap").classList.toggle("hidden");
@@ -38,3 +39,5 @@ $("#editor-language").addEventListener("change",e=>{if(codeEditor)monaco.editor.
 initEditor();
 
 refresh();
+// Atualiza a conversa automaticamente em todas as abas abertas.
+setInterval(()=>refresh(true),2000);
