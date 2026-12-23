@@ -23,3 +23,9 @@ Sem chaves, o app permite salvar mensagens, tarefas e documentos localmente, mas
 - Não exponha este servidor diretamente à internet. Acesso remoto exige autenticação, HTTPS, proteção CSRF e limites de uso.
 
 Esta é uma primeira versão funcional e precisa ser testada no ambiente antes de uso contínuo.
+
+
+## Sincronização da conversa
+- A interface consulta o histórico automaticamente a cada 2 segundos enquanto a página está aberta.
+- Isso permite que novas mensagens apareçam em outras abas conectadas ao mesmo backend, sem recarregar a página.
+- A sincronização só funciona enquanto o servidor e o banco estiverem acessíveis. A versão atual continua local; não é um serviço hospedado nem uma conexão direta com esta conversa do ChatGPT.
