@@ -18,6 +18,8 @@ def init_db():
         c.execute("CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,role TEXT,name TEXT,content TEXT,created_at TEXT)")
         c.execute("CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,title TEXT,description TEXT,target TEXT,status TEXT,created_at TEXT)")
         c.execute("CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY,title TEXT,content TEXT,kind TEXT,created_at TEXT)")
+        c.execute("CREATE TABLE IF NOT EXISTS workspace(id INTEGER PRIMARY KEY CHECK(id=1),content TEXT NOT NULL,revision INTEGER NOT NULL)")
+        c.execute("INSERT OR IGNORE INTO workspace(id,content,revision) VALUES(1,'// AI Bridge shared code',0)")
 def get_rows(sql):
     with connect() as c: return [dict(r) for r in c.execute(sql).fetchall()]
 def save_message(role,name,content):
@@ -52,9 +54,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status); self.send_header("Content-Type","application/json; charset=utf-8"); self.send_header("Content-Length",str(len(raw))); self.send_header("Cache-Control","no-store"); self.end_headers(); self.wfile.write(raw)
     def read_json(self):
         n=int(self.headers.get("Content-Length","0"))
-        if n>120000: raise ValueError("Conteúdo muito grande.")
+        if n>550000: raise ValueError("Conteúdo muito grande.")
         return json.loads(self.rfile.read(n) or b"{}")
     def do_GET(self):
+        if self.path=="/api/workspace":
+            with connect() as c: row=c.execute("SELECT content,revision FROM workspace WHERE id=1").fetchone()
+            return self.send_json(dict(row) if row else {"content":"","revision":0})
         if self.path=="/api/state":
             return self.send_json({"messages":get_rows("SELECT * FROM messages ORDER BY id"),"tasks":get_rows("SELECT * FROM tasks ORDER BY id DESC"),"documents":get_rows("SELECT * FROM documents ORDER BY id DESC"),"providers":{"chatgpt":bool(os.getenv("OPENAI_API_KEY")),"claude":bool(os.getenv("ANTHROPIC_API_KEY"))}})
         path=self.path.split("?",1)[0]
@@ -67,6 +72,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             d=self.read_json()
+            if self.path=="/api/workspace":
+                content=str(d.get("content",""))
+                if len(content)>500000: raise ValueError("Código excede 500 KB.")
+                with connect() as c:
+                    row=c.execute("SELECT revision FROM workspace WHERE id=1").fetchone()
+                    current=row["revision"] if row else 0
+                    if int(d.get("revision",-1))!=current: return self.send_json({"error":"Conflito de edição."},409)
+                    revision=current+1
+                    c.execute("UPDATE workspace SET content=?,revision=? WHERE id=1",(content,revision))
+                return self.send_json({"ok":True,"revision":revision})
             if self.path=="/api/tasks":
                 title=str(d.get("title","")).strip(); desc=str(d.get("description","")).strip(); target=d.get("target","both")
                 if not title or not desc or target not in ("both","chatgpt","claude"): raise ValueError("Preencha título, descrição e destinatário.")
