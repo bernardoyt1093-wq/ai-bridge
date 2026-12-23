@@ -14,7 +14,12 @@ function view(v){document.querySelectorAll(".view").forEach(x=>x.classList.remov
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>view(b.dataset.view)));
 $("#refresh").onclick=refresh;$("#new-task-shortcut").onclick=()=>{view("tasks");$("#task-form-wrap").classList.remove("hidden")};$("#create-task").onclick=()=>$("#task-form-wrap").classList.toggle("hidden");$("#cancel-task").onclick=()=>$("#task-form-wrap").classList.add("hidden");$("#create-document").onclick=()=>$("#document-form-wrap").classList.toggle("hidden");
 $("#composer").onsubmit=async e=>{e.preventDefault();const prompt=$("#prompt").value.trim();if(!prompt)return;const b=$("#send");b.disabled=true;status("Enviando às integrações configuradas…");try{const d=await api("/api/chat",{method:"POST",body:JSON.stringify({prompt,rounds:Number($("#rounds").value)})});$("#prompt").value="";await refresh();
- 
+
+status(d.message)}catch(x){status(x.message)}finally{b.disabled=false}};
+$("#task-form").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{await api("/api/tasks",{method:"POST",body:JSON.stringify(f)});e.currentTarget.reset();$("#task-form-wrap").classList.add("hidden");await refresh();toast("Tarefa salva.")}catch(x){toast(x.message)}};
+$("#document-form").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{await api("/api/documents",{method:"POST",body:JSON.stringify(f)});e.currentTarget.reset();$("#document-form-wrap").classList.add("hidden");await refresh();toast("Documento salvo.")}catch(x){toast(x.message)}};
+$("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#composer").requestSubmit()}});
+document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&["1","2","3","4"].includes(e.key)){e.preventDefault();view(({1:"chat",2:"editor",3:"tasks",4:"documents"})[e.key])}});
 async function initEditor(){
  if(!window.require){$("#editor-sync").textContent="Editor não carregou";return}
  require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});
@@ -31,9 +36,5 @@ async function saveEditor(){if(!codeEditor)return;try{const d=await api("/api/wo
 async function pollEditor(){if(!codeEditor||codeEditor.hasTextFocus())return;try{const d=await api("/api/workspace");if(d.revision>editorRevision){applyingRemote=true;codeEditor.setValue(d.content);applyingRemote=false;editorRevision=d.revision;$("#editor-version").textContent="Versão "+editorRevision;$("#editor-sync").textContent="Alteração recebida"}}catch(e){$("#editor-sync").textContent="Reconectando…"}}
 $("#editor-language").addEventListener("change",e=>{if(codeEditor)monaco.editor.setModelLanguage(codeEditor.getModel(),e.target.value)});
 initEditor();
-status(d.message)}catch(x){status(x.message)}finally{b.disabled=false}};
-$("#task-form").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{await api("/api/tasks",{method:"POST",body:JSON.stringify(f)});e.currentTarget.reset();$("#task-form-wrap").classList.add("hidden");await refresh();toast("Tarefa salva.")}catch(x){toast(x.message)}};
-$("#document-form").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{await api("/api/documents",{method:"POST",body:JSON.stringify(f)});e.currentTarget.reset();$("#document-form-wrap").classList.add("hidden");await refresh();toast("Documento salvo.")}catch(x){toast(x.message)}};
-$("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#composer").requestSubmit()}});
-document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&["1","2","3","4"].includes(e.key)){e.preventDefault();view(({1:"chat",2:"editor",3:"tasks",4:"documents"})[e.key])}});
+
 refresh();
