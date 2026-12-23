@@ -24,6 +24,17 @@ def get_rows(sql):
     with connect() as c: return [dict(r) for r in c.execute(sql).fetchall()]
 def save_message(role,name,content):
     with connect() as c: c.execute("INSERT INTO messages(role,name,content,created_at) VALUES(?,?,?,?)",(role,name,content,now()))
+
+def load_memory():
+    """Carrega a memória textual persistente do workspace, se existir."""
+    sections=[]
+    for filename in ("memoria.md","projetos.md"):
+        path=ROOT/filename
+        if path.is_file():
+            content=path.read_text(encoding="utf-8").strip()
+            if content:
+                sections.append("### "+filename+"\n"+content)
+    return "\n\n".join(sections)[:30000]
 def post_json(url,headers,payload):
     req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers=headers,method="POST")
     try:
@@ -34,7 +45,7 @@ def post_json(url,headers,payload):
 def ask_openai(prompt,history):
     key=os.environ.get("OPENAI_API_KEY")
     if not key: raise RuntimeError("OPENAI_API_KEY não configurada.")
-    msgs=[{"role":"system","content":"Você é colaborador do AI Bridge. Responda em português brasileiro quando apropriado. Suas respostas são propostas; não afirme ter alterado arquivos."}]
+    msgs=[{"role":"system","content":"Você é colaborador do AI Bridge. Responda em português brasileiro quando apropriado. Suas respostas são propostas; não afirme ter alterado arquivos.\n\nMEMÓRIA PERSISTENTE DO WORKSPACE:\n"+load_memory()+"\n\nUse essa memória como contexto auxiliar; se houver conflito, peça esclarecimento e não invente fatos."}]
     msgs += [{"role":("user" if m["role"]=="user" else "assistant"),"content":m["content"]} for m in history if m["role"] in ("user","assistant","chatgpt","claude")]
     msgs.append({"role":"user","content":prompt})
     d=post_json("https://api.openai.com/v1/chat/completions",{"Authorization":"Bearer "+key,"Content-Type":"application/json"},{"model":os.environ.get("OPENAI_MODEL","gpt-4o-mini"),"messages":msgs})
@@ -44,7 +55,7 @@ def ask_claude(prompt,history):
     if not key: raise RuntimeError("ANTHROPIC_API_KEY não configurada.")
     msgs=[{"role":("user" if m["role"]=="user" else "assistant"),"content":m["content"]} for m in history if m["role"] in ("user","assistant","chatgpt","claude")]
     msgs.append({"role":"user","content":prompt})
-    d=post_json("https://api.anthropic.com/v1/messages",{"x-api-key":key,"anthropic-version":"2023-06-01","content-type":"application/json"},{"model":os.environ.get("ANTHROPIC_MODEL","claude-3-5-haiku-latest"),"max_tokens":1800,"system":"Você é colaborador do AI Bridge. Responda em português brasileiro quando apropriado. Suas respostas são propostas; não afirme ter alterado arquivos.","messages":msgs})
+    d=post_json("https://api.anthropic.com/v1/messages",{"x-api-key":key,"anthropic-version":"2023-06-01","content-type":"application/json"},{"model":os.environ.get("ANTHROPIC_MODEL","claude-3-5-haiku-latest"),"max_tokens":1800,"system":"Você é colaborador do AI Bridge. Responda em português brasileiro quando apropriado. Suas respostas são propostas; não afirme ter alterado arquivos.\n\nMEMÓRIA PERSISTENTE DO WORKSPACE:\n"+load_memory()+"\n\nUse essa memória como contexto auxiliar; se houver conflito, peça esclarecimento e não invente fatos.","messages":msgs})
     return "".join(x.get("text","") for x in d.get("content",[]) if x.get("type")=="text")
 
 class Handler(BaseHTTPRequestHandler):
