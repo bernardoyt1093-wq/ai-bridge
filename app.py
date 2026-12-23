@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
 DB=ROOT/"ai_bridge.db"
-HOST="127.0.0.1"
+HOST="0.0.0.0"
 PORT=int(os.environ.get("PORT","8000"))
 
 def now(): return datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
@@ -104,16 +104,27 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as c: c.execute("INSERT INTO documents(title,content,kind,created_at) VALUES(?,?,?,?)",(title[:200],content[:100000],kind,now()))
                 return self.send_json({"ok":True})
             if self.path=="/api/chat":
-                prompt=str(d.get("prompt","")).strip(); rounds=max(1,min(3,int(d.get("rounds",1))))
-                if not prompt: raise ValueError("Escreva uma mensagem.")
+                raw_prompt=str(d.get("prompt","")).strip()
+                rounds=max(1,min(3,int(d.get("rounds",1))))
+                if not raw_prompt: raise ValueError("Escreva uma mensagem.")
+                # Prefixo define um único destinatário; sem prefixo, os dois.
+                target="both"
+                prompt=raw_prompt
+                if raw_prompt.lower().startswith(("chat:", "chatgpt:")):
+                    target="chatgpt"; prompt=raw_prompt.split(":",1)[1].strip()
+                elif raw_prompt.lower().startswith("claude:"):
+                    target="claude"; prompt=raw_prompt.split(":",1)[1].strip()
+                if not prompt: raise ValueError("Depois de chat: ou claude:, escreva a mensagem.")
                 save_message("user","Você",prompt)
                 history=get_rows("SELECT role,content FROM messages ORDER BY id DESC LIMIT 12"); history.reverse()
-                agents=[("chatgpt",ask_openai,"ChatGPT","OPENAI_API_KEY"),("claude",ask_claude,"Claude","ANTHROPIC_API_KEY")]
-                agents=[a for a in agents if os.getenv(a[3])]
-                if not agents: return self.send_json({"ok":True,"message":"Mensagem salva. Configure uma ou ambas as chaves de API para receber respostas."})
+                available={"chatgpt":("chatgpt",ask_openai,"ChatGPT","OPENAI_API_KEY"),"claude":("claude",ask_claude,"Claude","ANTHROPIC_API_KEY")}
+                selected=list(available.values()) if target=="both" else [available[target]]
+                missing=[name for key,fn,name,env in selected if not os.getenv(env)]
+                if missing:
+                    return self.send_json({"ok":True,"message":"Mensagem salva, mas falta configurar a chave de API: "+", ".join(missing)+"."})
                 completed=0; errors=[]
                 for turn in range(rounds):
-                    for key,fn,name,env in agents:
+                    for key,fn,name,env in selected:
                         try:
                             answer=fn(prompt,history); save_message(key,name,answer); history.append({"role":"assistant","content":answer}); completed+=1
                         except Exception as ex: errors.append(name+": "+str(ex))
@@ -127,5 +138,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=="__main__":
     init_db()
     print("AI Bridge local: http://%s:%s"%(HOST,PORT))
-    print("Apenas este computador pode acessar. Ctrl+C encerra.")
+    print("Servidor AI Bridge disponível na rede. Ctrl+C encerra.")
     ThreadingHTTPServer((HOST,PORT),Handler).serve_forever()
