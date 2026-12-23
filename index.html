@@ -14,8 +14,9 @@
       <div class="workspace-label">WORKSPACE</div>
       <nav aria-label="Navegação principal">
         <button class="nav-item active" data-view="chat"><span>◉</span> Conversa <kbd>⌘ 1</kbd></button>
-        <button class="nav-item" data-view="tasks"><span>▤</span> Tarefas <kbd>⌘ 2</kbd></button>
-        <button class="nav-item" data-view="documents"><span>▧</span> Documentos <kbd>⌘ 3</kbd></button>
+        <button class="nav-item" data-view="editor"><span>⌘</span> Editor <kbd>⌘ 2</kbd></button>
+        <button class="nav-item" data-view="tasks"><span>▤</span> Tarefas <kbd>⌘ 3</kbd></button>
+        <button class="nav-item" data-view="documents"><span>▧</span> Documentos <kbd>⌘ 4</kbd></button>
       </nav>
       <div class="sidebar-separator"></div>
       <div class="workspace-label">PROVEDORES</div>
@@ -41,7 +42,11 @@
           <div id="composer-status" class="form-status" role="status"></div>
         </form>
       </section>
-      <section id="tasks-view" class="view">
+      <section id="editor-view" class="view">
+<div class="page-heading"><div><div class="eyebrow">ESPAÇO DE CÓDIGO COMPARTILHADO</div><h1>Editor colaborativo</h1><p>Edite no navegador; as alterações são salvas automaticamente.</p></div><span id="editor-sync" class="sync-status">Conectando…</span></div>
+<div class="editor-toolbar"><label for="editor-language">Linguagem</label><select id="editor-language"><option value="javascript">JavaScript</option><option value="html">HTML</option><option value="css">CSS</option><option value="python">Python</option><option value="json">JSON</option><option value="markdown">Markdown</option></select><span id="editor-version">Versão 0</span></div>
+<div id="code-editor" aria-label="Editor de código"></div><p class="editor-footnote">Funciona no navegador, sem instalação. A sincronização exige que o servidor do AI Bridge esteja online.</p></section>
+<section id="tasks-view" class="view">
         <div class="page-heading"><div><div class="eyebrow">DELEGAÇÃO</div><h1>Tarefas</h1><p>Peça análises, desenvolvimento ou revisões. Os resultados são propostas isoladas.</p></div><button id="create-task" class="primary-button">＋ Criar tarefa</button></div>
         <div id="task-form-wrap" class="task-form-wrap hidden"><form id="task-form" class="task-form"><label>Título<input name="title" maxlength="200" placeholder="Ex.: Revisar o loop de geração procedural" required></label><label>Descrição<textarea name="description" rows="3" maxlength="20000" placeholder="Contexto, objetivo e critérios de sucesso..." required></textarea></label><div class="task-form-bottom"><label>Destinatário<select name="target"><option value="both">ChatGPT + Claude</option><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option></select></label><div><button type="button" class="outline-button" id="cancel-task">Cancelar</button> <button class="primary-button">Criar tarefa</button></div></div></form></div>
         <div id="tasks" class="task-list"></div>
@@ -60,6 +65,6 @@
     </aside>
   </div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/app.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script><script src="/app.js" defer></script>
 </body>
 </html>
