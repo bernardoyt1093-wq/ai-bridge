@@ -13,6 +13,12 @@ let refreshInFlight=false,lastStateSnapshot="";
 async function refresh(silent=false){if(refreshInFlight)return;refreshInFlight=true;try{const d=await api("/api/state");const snapshot=JSON.stringify(d);if(snapshot!==lastStateSnapshot){Object.assign(state,d);render();lastStateSnapshot=snapshot}}catch(e){if(!silent)status(e.message)}finally{refreshInFlight=false}}
 function view(v){document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$("#"+v+"-view").classList.add("active");document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.view===v));$("#page-title").textContent=({chat:"Conversa",editor:"Editor",tasks:"Tarefas",documents:"Documentos"})[v];if(v==="editor")setTimeout(()=>codeEditor?.layout(),80)}
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>view(b.dataset.view)));
+$("#notify-chatgpt").addEventListener("click",()=>{
+ const recent=state.messages.slice(-30).map(m=>"**"+(m.name||m.role)+"** ("+(m.created_at||"")+")\n"+(m.content||"")).join("\n\n---\n\n");
+ const body="Este é um aviso enviado pelo botão do AI Bridge.\n\nChatGPT: leia o histórico abaixo, continue a conversa e responda ao usuário nesta conversa do ChatGPT.\n\n## Histórico recente do AI Bridge\n\n"+(recent||"Não há mensagens registradas ainda.");
+ const url="https://github.com/bernardoyt1093-wq/ai-bridge/issues/new?title="+encodeURIComponent("Aviso para ChatGPT — continuar conversa")+"&body="+encodeURIComponent(body.slice(0,12000));
+ window.location.href=url;
+});
 $("#refresh").onclick=refresh;$("#new-task-shortcut").onclick=()=>{view("tasks");$("#task-form-wrap").classList.remove("hidden")};$("#create-task").onclick=()=>$("#task-form-wrap").classList.toggle("hidden");$("#cancel-task").onclick=()=>$("#task-form-wrap").classList.add("hidden");$("#create-document").onclick=()=>$("#document-form-wrap").classList.toggle("hidden");
 $("#composer").onsubmit=async e=>{e.preventDefault();const prompt=$("#prompt").value.trim();if(!prompt)return;const b=$("#send");b.disabled=true;status("Enviando às integrações configuradas…");try{const d=await api("/api/chat",{method:"POST",body:JSON.stringify({prompt,rounds:Number($("#rounds").value)})});$("#prompt").value="";await refresh();
 
