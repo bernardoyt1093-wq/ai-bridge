@@ -20,7 +20,7 @@ $("#notify-chatgpt").addEventListener("click",()=>{
  window.location.href=url;
 });
 $("#refresh").onclick=refresh;$("#new-task-shortcut").onclick=()=>{view("tasks");$("#task-form-wrap").classList.remove("hidden")};$("#create-task").onclick=()=>$("#task-form-wrap").classList.toggle("hidden");$("#cancel-task").onclick=()=>$("#task-form-wrap").classList.add("hidden");$("#create-document").onclick=()=>$("#document-form-wrap").classList.toggle("hidden");
-$("#composer").onsubmit=async e=>{e.preventDefault();const prompt=$("#prompt").value.trim();if(!prompt)return;const b=$("#send");b.disabled=true;status("Enviando às integrações configuradas…");try{const d=await api("/api/chat",{method:"POST",body:JSON.stringify({prompt,rounds:Number($("#rounds").value)})});$("#prompt").value="";await refresh();
+$("#composer").onsubmit=async e=>{e.preventDefault();const prompt=$("#prompt").value.trim();if(!prompt)return;const b=$("#send");b.disabled=true;status("Identificando destinatário e enviando…");try{const d=await api("/api/chat",{method:"POST",body:JSON.stringify({prompt,rounds:Number($("#rounds").value)})});$("#prompt").value="";await refresh();
 
 status(d.message)}catch(x){status(x.message)}finally{b.disabled=false}};
 $("#task-form").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{await api("/api/tasks",{method:"POST",body:JSON.stringify(f)});e.currentTarget.reset();$("#task-form-wrap").classList.add("hidden");await refresh();toast("Tarefa salva.")}catch(x){toast(x.message)}};
