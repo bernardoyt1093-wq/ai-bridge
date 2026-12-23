@@ -33,14 +33,14 @@ def ask_openai(prompt,history):
     key=os.environ.get("OPENAI_API_KEY")
     if not key: raise RuntimeError("OPENAI_API_KEY não configurada.")
     msgs=[{"role":"system","content":"Você é colaborador do AI Bridge. Responda em português brasileiro quando apropriado. Suas respostas são propostas; não afirme ter alterado arquivos."}]
-    msgs += [{"role":m["role"],"content":m["content"]} for m in history if m["role"] in ("user","assistant")]
+    msgs += [{"role":("user" if m["role"]=="user" else "assistant"),"content":m["content"]} for m in history if m["role"] in ("user","assistant","chatgpt","claude")]
     msgs.append({"role":"user","content":prompt})
     d=post_json("https://api.openai.com/v1/chat/completions",{"Authorization":"Bearer "+key,"Content-Type":"application/json"},{"model":os.environ.get("OPENAI_MODEL","gpt-4o-mini"),"messages":msgs})
     return d["choices"][0]["message"]["content"]
 def ask_claude(prompt,history):
     key=os.environ.get("ANTHROPIC_API_KEY")
     if not key: raise RuntimeError("ANTHROPIC_API_KEY não configurada.")
-    msgs=[{"role":m["role"],"content":m["content"]} for m in history if m["role"] in ("user","assistant")]
+    msgs=[{"role":("user" if m["role"]=="user" else "assistant"),"content":m["content"]} for m in history if m["role"] in ("user","assistant","chatgpt","claude")]
     msgs.append({"role":"user","content":prompt})
     d=post_json("https://api.anthropic.com/v1/messages",{"x-api-key":key,"anthropic-version":"2023-06-01","content-type":"application/json"},{"model":os.environ.get("ANTHROPIC_MODEL","claude-3-5-haiku-latest"),"max_tokens":1800,"system":"Você é colaborador do AI Bridge. Responda em português brasileiro quando apropriado. Suas respostas são propostas; não afirme ter alterado arquivos.","messages":msgs})
     return "".join(x.get("text","") for x in d.get("content",[]) if x.get("type")=="text")
