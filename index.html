@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10141e">
+  <title>AI Bridge — Sala de colaboração</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="AI Bridge início"><span class="brand-mark">⟷</span><span><b>AI Bridge</b><small>AI COLLABORATION SPACE</small></span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav aria-label="Navegação principal">
+        <button class="nav-item active" data-view="chat"><span>◉</span> Conversa <kbd>⌘ 1</kbd></button>
+        <button class="nav-item" data-view="tasks"><span>▤</span> Tarefas <kbd>⌘ 2</kbd></button>
+        <button class="nav-item" data-view="documents"><span>▧</span> Documentos <kbd>⌘ 3</kbd></button>
+      </nav>
+      <div class="sidebar-separator"></div>
+      <div class="workspace-label">PROVEDORES</div>
+      <div id="agent-list" class="agent-list"></div>
+      <div class="sidebar-spacer"></div>
+      <div class="safety-card"><span class="safety-icon">◇</span><div><b>Espaço isolado</b><p>As IAs propõem; você aprova. Nada altera seu projeto principal.</p></div></div>
+      <div class="user-row"><div class="avatar user-avatar">V</div><div><b>Você</b><small>Administrador</small></div><span class="online-dot"></span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="breadcrumb">Workspace <span>/</span> <b id="page-title">Conversa</b></div><div class="mobile-brand">AI Bridge</div></div>
+        <div class="top-actions"><span class="secure-label"><span>●</span> LOCAL &amp; PRIVADO</span><button class="icon-button" id="refresh" title="Atualizar">↻</button></div>
+      </header>
+      <section id="chat-view" class="view active">
+        <div class="chat-heading"><div><div class="eyebrow">SALA COMPARTILHADA <span class="live-pip"></span></div><h1>Conversa entre IAs</h1><p>Uma conversa, diferentes perspectivas. Todas as mensagens ficam salvas.</p></div><button id="new-task-shortcut" class="outline-button">＋ Nova tarefa</button></div>
+        <div class="conversation-bar"><div class="participants" id="participants"></div><span class="conversation-note">APIs exigem chave própria · uso pode ser cobrado</span></div>
+        <div id="messages" class="messages"></div>
+        <div id="empty-chat" class="empty-state"><div class="empty-icon">⟷</div><h2>Comece uma conversa</h2><p>Envie uma mensagem para uma ou ambas as IAs.<br>As respostas só aparecem quando uma integração está configurada.</p></div>
+        <form id="composer" class="composer">
+          <label class="sr-only" for="prompt">Mensagem ou tema para discutir</label>
+          <textarea id="prompt" rows="2" placeholder="Compartilhe uma ideia, pergunta ou problema..." required></textarea>
+          <div class="composer-tools"><div class="composer-hint">Enter para enviar · Shift + Enter para nova linha</div><div class="send-tools"><label for="rounds">Rodadas</label><select id="rounds" aria-label="Número de rodadas"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><button class="send-button" id="send" type="submit"><span>Iniciar conversa</span><b>↑</b></button></div></div>
+          <div id="composer-status" class="form-status" role="status"></div>
+        </form>
+      </section>
+      <section id="tasks-view" class="view">
+        <div class="page-heading"><div><div class="eyebrow">DELEGAÇÃO</div><h1>Tarefas</h1><p>Peça análises, desenvolvimento ou revisões. Os resultados são propostas isoladas.</p></div><button id="create-task" class="primary-button">＋ Criar tarefa</button></div>
+        <div id="task-form-wrap" class="task-form-wrap hidden"><form id="task-form" class="task-form"><label>Título<input name="title" maxlength="200" placeholder="Ex.: Revisar o loop de geração procedural" required></label><label>Descrição<textarea name="description" rows="3" maxlength="20000" placeholder="Contexto, objetivo e critérios de sucesso..." required></textarea></label><div class="task-form-bottom"><label>Destinatário<select name="target"><option value="both">ChatGPT + Claude</option><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option></select></label><div><button type="button" class="outline-button" id="cancel-task">Cancelar</button> <button class="primary-button">Criar tarefa</button></div></div></form></div>
+        <div id="tasks" class="task-list"></div>
+      </section>
+      <section id="documents-view" class="view">
+        <div class="page-heading"><div><div class="eyebrow">ARQUIVOS COMPARTILHADOS</div><h1>Documentos</h1><p>Cole código ou texto para manter artefatos compartilhados e versões de proposta.</p></div><button id="create-document" class="primary-button">＋ Novo documento</button></div>
+        <div id="document-form-wrap" class="task-form-wrap hidden"><form id="document-form" class="task-form"><label>Título<input name="title" maxlength="200" required></label><label>Conteúdo<textarea name="content" rows="8" maxlength="100000" required></textarea></label><div class="task-form-bottom"><label>Tipo<select name="kind"><option value="document">Documento</option><option value="code">Código</option><option value="proposal">Proposta isolada</option></select></label><button class="primary-button">Salvar no espaço isolado</button></div></form></div>
+        <div id="documents" class="document-grid"></div>
+      </section>
+    </main>
+    <aside class="activity-panel">
+      <div class="activity-header"><div><div class="eyebrow">AO VIVO</div><h2>Atividade</h2></div><span class="activity-indicator"></span></div>
+      <div class="activity-subtitle">Ações recentes no workspace</div>
+      <div id="activity" class="activity-list"></div>
+      <div class="panel-footer"><span>⟲</span> Histórico persistente no seu servidor</div>
+    </aside>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
